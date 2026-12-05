@@ -1,0 +1,16 @@
+name: block_runner
+description: Blocky endless runner in a hacker world.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.3.0
+  google_mobile_ads: 6.0.0
+
+flutter:
+  uses-material-design: true

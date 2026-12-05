@@ -1,0 +1,55 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.32.8'
+          channel: stable
+          cache: true
+      - name: Generate Android project
+        run: |
+          flutter create --platforms=android --org com.neonpvp --project-name block_runner .
+          rm -rf test
+      - name: Configure Android
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+
+          # معرف AdMob التجريبي الرسمي من Google — استبدله بمعرف تطبيقك قبل النشر
+          ADMOB_APP_ID = 'ca-app-pub-3940256099942544~3347511713'
+
+          m = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          s = m.read_text(encoding='utf-8')
+          s = s.replace('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)
+          s = re.sub(r'android:label="[^"]*"', 'android:label="عدّاء المكعبات"', s, count=1)
+          s = s.replace('</application>', '    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="%s"/>\n    </application>' % ADMOB_APP_ID)
+          m.write_text(s, encoding='utf-8')
+
+          g = pathlib.Path('android/app/build.gradle.kts')
+          s = g.read_text()
+          for old, new in [('flutter.minSdkVersion', '23'),
+                           ('flutter.compileSdkVersion', '36'),
+                           ('flutter.ndkVersion', '"27.0.12077973"')]:
+              assert old in s, old
+              s = s.replace(old, new)
+          g.write_text(s)
+          PY
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: block-runner-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
